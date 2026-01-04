@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Library Dashboard</title>
+</head>
+<body>
+<h1>Library Dashboard</h1>
+<table border="1" id="booksTable">
+<tr>
+  <th>Title</th><th>Author</th><th>Category</th><th>Year</th><th>Copies</th><th>Actions</th>
+</tr>
+</table>
+
+<script>
+const table = document.getElementById("booksTable");
+const apiUrl = "http://localhost:5000/books"; // backend URL
+
+// Load all books from backend
+async function loadBooks(){
+  const res = await fetch(apiUrl);
+  const books = await res.json();
+  
+  table.innerHTML=`<tr>
+  <th>Title</th><th>Author</th><th>Category</th><th>Year</th><th>Copies</th><th>Actions</th>
+  </tr>`;
+  
+  books.forEach(b=>{
+    const row = table.insertRow();
+    row.innerHTML=`
+      <td>${b.title}</td>
+      <td>${b.author}</td>
+      <td>${b.category}</td>
+      <td>${b.publishedYear || "-"}</td>
+      <td>${b.available || 0}</td>
+      <td>
+        <button onclick="changeCopies('${b._id}',1)">+1</button>
+        <button onclick="changeCopies('${b._id}',-1)">-1</button>
+        <button onclick="changeCategory('${b._id}')">Change Category</button>
+        <button onclick="deleteBook('${b._id}')">Delete if 0</button>
+      </td>
+    `;
+  });
+}
+
+// Update copies
+async function changeCopies(id,count){
+  await fetch(`${apiUrl}/copies/${id}`,{
+    method:"PUT",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({count})
+  });
+  loadBooks();
+}
+
+// Change category
+async function changeCategory(id){
+  const newCat = prompt("Enter new category:");
+  if(newCat){
+    await fetch(`${apiUrl}/category/${id}`,{
+      method:"PUT",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({category:newCat})
+    });
+    loadBooks();
+  }
+}
+
+// Delete book
+async function deleteBook(id){
+  await fetch(`${apiUrl}/${id}`,{method:"DELETE"});
+  loadBooks();
+}
+
+// Initial load
+loadBooks();
+</script>
+</body>
+</html>
